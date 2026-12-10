@@ -1,0 +1,70 @@
+# filmaffinity-bot
+
+Bot de Telegram que, al ser mencionado junto al título de una película,
+la busca en [FilmAffinity](https://www.filmaffinity.com) y devuelve una ficha
+(nombre, nota, director y enlace). Si la búsqueda devuelve varios resultados,
+muestra hasta 3 opciones para elegir.
+
+> FilmAffinity no tiene API pública: el bot hace scraping del HTML que sirve
+> en servidor. Sin afiliación con FilmAffinity.
+
+## Estado
+
+- ✅ Scraper (`filmaffinity.py` + `models.py`) con tests sobre HTML real.
+- 🚧 Bot de Telegram (siguiente milestone).
+
+## Flujo previsto
+
+1. En un chat o grupo se menciona al bot seguido del título: `@tu_bot Inception`.
+2. El bot busca en FilmAffinity.
+   - 0 resultados → avisa de que no encontró nada.
+   - 1 resultado → envía la ficha directamente.
+   - Varios → muestra hasta 3 botones inline para elegir.
+3. Al elegir, envía la ficha: póster, nombre, nota, director y enlace
+   (el enlace activa la previsualización de Telegram, igual que al pegar la URL).
+
+## Estructura
+
+```
+filmaffinity-bot/
+  filmaffinity.py   # cliente de scraping (search + film)
+  models.py         # dataclasses SearchResult / Film
+  tests/            # tests con fixtures de HTML real
+    fixtures/       # páginas reales guardadas
+  requirements.txt
+```
+
+## Desarrollo
+
+```bash
+uv venv .venv
+uv pip install -p .venv/bin/python -r requirements.txt -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
+Para refrescar los fixtures (solo cuando cambie el HTML de FilmAffinity):
+
+```bash
+curl -sL -A "Mozilla/5.0 ..." "https://www.filmaffinity.com/es/search.php?stext=inception&stype=title" -o tests/fixtures/search_inception.html
+curl -sL -A "Mozilla/5.0 ..." "https://www.filmaffinity.com/es/film971380.html" -o tests/fixtures/film_inception.html
+```
+
+## Limitaciones y riesgos
+
+- **Nota (rating):** en la página de ficha se rellena por JavaScript y su
+  endpoint está protegido por Cloudflare (403). Por eso la nota se toma de la
+  página de búsqueda (renderizada en servidor) y no de la ficha.
+- **HTML cambiante:** los parsers están aislados en `filmaffinity.py` y
+  cubiertos por tests con fixtures reales; ante un rediseño, se refrescan los
+  fixtures y se ajustan los selectores.
+- **Rate limits / bloqueos:** FilmAffinity puede limitar o bloquear peticiones
+  agresivas. Pendiente de añadir: caché, rate limiting y reintentos con
+  backoff (milestone de robustez).
+
+## Roadmap
+
+1. ✅ Scraper + tests.
+2. Bot mínimo en DM (`/buscar <título>`).
+3. Mención en grupos + selección por botones inline.
+4. Ficha + enlace.
+5. Robustez: caché, rate limiting, reintentos, logging.
