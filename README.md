@@ -11,7 +11,8 @@ muestra hasta 3 opciones para elegir.
 ## Estado
 
 - ✅ Scraper (`filmaffinity.py` + `models.py`) con tests sobre HTML real.
-- 🚧 Bot de Telegram (siguiente milestone).
+- ✅ Bot de Telegram: `/buscar`, mención en grupos, selección por botones y ficha.
+- 🚧 Robustez: rate limiting, reintentos y persistencia (systemd).
 
 ## Flujo previsto
 
@@ -48,6 +49,30 @@ Para refrescar los fixtures (solo cuando cambie el HTML de FilmAffinity):
 curl -sL -A "Mozilla/5.0 ..." "https://www.filmaffinity.com/es/search.php?stext=inception&stype=title" -o tests/fixtures/search_inception.html
 curl -sL -A "Mozilla/5.0 ..." "https://www.filmaffinity.com/es/film971380.html" -o tests/fixtures/film_inception.html
 ```
+
+## Ejecutar el bot
+
+1. Copia `.env.example` a `.env` y pon tu token (de @BotFather):
+
+   ```
+   TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
+   TELEGRAM_BOT_USERNAME=tu_bot
+   ```
+
+2. Instala y arranca:
+
+   ```bash
+   uv venv .venv
+   uv pip install -p .venv/bin/python -r requirements.txt
+   .venv/bin/python bot.py
+   ```
+
+Uso:
+
+- `/start` → ayuda.
+- `/buscar <título>` → busca en cualquier chat.
+- En privado: escribe directamente el título.
+- En grupo: `@tu_bot <título>` (el bot solo ve los mensajes donde lo mencionan).
 
 ## Limitaciones y riesgos
 
