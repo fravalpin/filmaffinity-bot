@@ -24,7 +24,10 @@ TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 BOT_USERNAME = os.environ.get("TELEGRAM_BOT_USERNAME", "filmaffinity_search_bot")
 
 # Ruta del SQLite de estadísticas (usuarios y altas/bajas).
-STATS_DB = os.environ.get("STATS_DB", str(Path(__file__).parent / "data.db"))
+# Vacío = usa el fichero por defecto (./data.db junto al código).
+STATS_DB = os.environ.get("STATS_DB", "").strip() or str(
+    Path(__file__).parent / "data.db"
+)
 
 # Usuario (id de Telegram) autorizado para /stats. Vacío = sin restricción.
 _admin = os.environ.get("TELEGRAM_ADMIN_ID", "").strip()
