@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 
+# Base de datos de estadísticas (local)
+data.db
+data.db-*
+*.db
+
 # Python
 __pycache__/
 *.py[cod]

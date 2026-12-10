@@ -20,15 +20,18 @@ from telegram.constants import ChatType, MessageEntityType, ParseMode
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
+    ChatMemberHandler,
     CommandHandler,
     ContextTypes,
     MessageHandler,
+    TypeHandler,
     filters,
 )
 
-from config import BOT_USERNAME, TELEGRAM_BOT_TOKEN
+from config import ADMIN_USER_ID, BOT_USERNAME, STATS_DB, TELEGRAM_BOT_TOKEN
 from filmaffinity import FilmAffinityClient
 from models import SearchResult
+from stats import Stats
 
 logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s", level=logging.INFO
@@ -36,6 +39,16 @@ logging.basicConfig(
 logger = logging.getLogger("filmaffinity_bot")
 
 client = FilmAffinityClient()
+
+_stats: Stats | None = None
+
+
+def stats() -> Stats:
+    """Singleton del registro de estadísticas (inicialización perezosa)."""
+    global _stats
+    if _stats is None:
+        _stats = Stats(STATS_DB)
+    return _stats
 
 _search_counter = count()
 SEARCH_TTL = 60 * 60  # 1 hora
@@ -175,6 +188,42 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
 
+async def track_update(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Cuenta cada interacción (mensaje, comando, click) como usuario activo."""
+    if update.effective_user is not None:
+        stats().record_interaction(update.effective_user.id)
+
+
+async def on_member_update(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Registra altas/bajas/cambios de rol del bot en chats."""
+    cu = update.my_chat_member
+    old = cu.old_chat_member.status
+    new = cu.new_chat_member.status
+    chat = cu.chat
+    title = chat.title or chat.first_name or str(chat.id)
+    actor = cu.from_user.id if cu.from_user else None
+    stats().record_member_change(chat.id, title, old, new, actor)
+    logger.info("ChatMember %s (%s): %s -> %s", chat.id, title, old, new)
+
+
+async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if ADMIN_USER_ID and update.effective_user.id != ADMIN_USER_ID:
+        await update.effective_message.reply_text(
+            "No tienes permiso para ver las estadísticas."
+        )
+        return
+    s = stats().summary()
+    text = (
+        "📊 *Estadísticas del bot*\n"
+        f"• Usuarios únicos: {s['users']}\n"
+        f"• Interacciones: {s['interactions']}\n"
+        f"• Chats activos: {s['active_chats']}\n"
+        f"• Añadido a chats: {s['added']}\n"
+        f"• Eliminado de chats: {s['removed']}"
+    )
+    await update.effective_message.reply_text(text, parse_mode=ParseMode.MARKDOWN)
+
+
 async def buscar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = " ".join(context.args).strip()
     if not query:
@@ -217,6 +266,8 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
 async def post_shutdown(application: Application) -> None:
     client.close()
+    if _stats is not None:
+        _stats.close()
 
 
 def main() -> None:
@@ -228,8 +279,13 @@ def main() -> None:
         .post_shutdown(post_shutdown)
         .build()
     )
+    app.add_handler(TypeHandler(Update, track_update), group=-1)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("buscar", buscar))
+    app.add_handler(CommandHandler("stats", stats_cmd))
+    app.add_handler(
+        ChatMemberHandler(on_member_update, ChatMemberHandler.MY_CHAT_MEMBER)
+    )
     app.add_handler(CallbackQueryHandler(handle_callback))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     logger.info("Arrancando bot @%s", BOT_USERNAME)
