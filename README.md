@@ -8,6 +8,8 @@ muestra hasta 3 opciones para elegir.
 > FilmAffinity no tiene API pública: el bot hace scraping del HTML que sirve
 > en servidor. Sin afiliación con FilmAffinity.
 
+🤖 **Probar el bot:** [t.me/filmaffinity_search_bot](https://t.me/filmaffinity_search_bot) — funciona desde el móvil y desde el ordenador.
+
 ## Estado
 
 - ✅ Scraper (`filmaffinity.py` + `models.py`) con tests sobre HTML real.
