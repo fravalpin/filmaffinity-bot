@@ -14,6 +14,7 @@ muestra hasta 3 opciones para elegir.
 
 - ✅ Scraper (`filmaffinity.py` + `models.py`) con tests sobre HTML real.
 - ✅ Bot de Telegram: `/buscar`, mención en grupos, selección por botones y ficha.
+- ✅ Estadísticas de uso (SQLite): usuarios únicos y altas/bajas en chats (`/stats`).
 - 🚧 Robustez: rate limiting, reintentos y persistencia (systemd).
 
 ## Flujo previsto
@@ -75,6 +76,20 @@ Uso:
 - `/buscar <título>` → busca en cualquier chat.
 - En privado: escribe directamente el título.
 - En grupo: `@tu_bot <título>` (el bot solo ve los mensajes donde lo mencionan).
+
+## Estadísticas de uso
+
+El bot registra en un SQLite local (`data.db`, no versionado):
+
+- **Usuarios únicos** y nº de interacciones (mensajes, comandos, clicks).
+- **Altas/bajas en chats** (update `my_chat_member`): cuándo añaden o quitan al
+  bot de un grupo, y su estado actual.
+
+Comando `/stats` (solo el administrador definido por `TELEGRAM_ADMIN_ID`):
+usuarios únicos, interacciones, chats activos y nº de altas/bajas.
+
+Telegram no guarda estos datos: viven en el fichero SQLite del servidor donde
+corre el bot.
 
 ## Limitaciones y riesgos
 
